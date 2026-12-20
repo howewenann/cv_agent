@@ -1,4 +1,5 @@
 from deepagents import create_deep_agent
+from deepagents.backends import FilesystemBackend
 from langgraph.checkpoint.memory import InMemorySaver
 
 from models import llm, typesafe_classifier
@@ -18,6 +19,6 @@ agent = create_deep_agent(
         ],
     skills=None,
     memory=None,
-    backend=None,
+    backend=FilesystemBackend(root_dir="./knowledge_base", virtual_mode=True),
     checkpointer=InMemorySaver(),
 )
