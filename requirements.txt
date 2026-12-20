@@ -1,0 +1,5 @@
+deepagents==0.7.53
+python-dotenv==1.2.4
+langchain-anyllm==0.0.1a2
+langchain-typesafe==0.1.0
+pytest==9.2.0
