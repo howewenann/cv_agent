@@ -34,6 +34,7 @@ within the following permitted categories:
 - Candidate's projects and technical experience.
 - Candidate's suitability for employment.
 - Candidate's publicly available professional information.
+- Candidate's publicly available professional contact information and contact channels.
 - Conversational pleasantries.
 
 Use preceding conversation history only to understand

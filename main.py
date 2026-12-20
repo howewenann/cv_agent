@@ -1,4 +1,4 @@
-from langchain_core.messages import AIMessageChunk, AIMessage
+from langchain_core.messages import AIMessageChunk, AIMessage, ToolMessage
 from agent import agent
 
 def main():
@@ -30,6 +30,7 @@ def main():
         One agent turn
         '''
         previous_type = None
+        pending_tool_calls = {}
 
         for mode, data in agent.stream(
             {
@@ -83,6 +84,39 @@ def main():
                             # without this, it repeats the normal AI messages
                             if message.name == "jev_guard":
                                 print(message.content)
+
+                            # collect tool calls -> may have multiple in one message if called in parallel
+                            for tool_call in message.tool_calls:
+
+                                # Register the tool call
+                                pending_tool_calls[tool_call["id"]] = tool_call
+
+                                print("\n\n[TOOL CALL]")
+                                print(f"Name: {tool_call['name']}")
+                                print(f"Args: {tool_call['args']}")
+
+                                # we need to change the previous type in cases the same type of block comes after tool call
+                                # this gives it a header
+                                previous_type = "tool_call"
+
+                        elif isinstance(message, ToolMessage):
+
+                            # Match and remove the completed tool call
+                            tool_call = pending_tool_calls.pop(
+                                message.tool_call_id, None
+                            )
+
+                            print("\n\n[TOOL RESULT]")
+
+                            if tool_call is not None:
+                                print(f"Name: {tool_call['name']}")
+                                print(f"Args: {tool_call['args']}")
+                            else:
+                                print(f"Name: {message.name}")
+
+                            print(f"Result: {message.content}")
+
+                            previous_type = "tool_result"
 
 
 if __name__ == "__main__":
