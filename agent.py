@@ -46,6 +46,6 @@ agent = create_deep_agent(
             paths=["/**"],
             mode="deny",
         ),
-    ]
+    ],
     checkpointer=InMemorySaver(),
 )
