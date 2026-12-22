@@ -1,10 +1,12 @@
 
 import pytest
 
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, RemoveMessage
+from langgraph.graph.message import add_messages
 
 from config import config
 from middleware.jev_guard import JeVGuardMiddleware
+from middleware.jev_policy import JEV_REJECTION_MESSAGE
 
 # Import the existing classifier instance or factory used by MIRI.
 # Replace this import with its actual location.
@@ -21,7 +23,6 @@ def jev():
     return JeVGuardMiddleware(
         typesafe_classifier=typesafe_classifier,
         threshold=config.jev_threshold,
-        max_context_messages=config.jev_max_context_messages,
         debug=config.debug,
     )
 
@@ -29,7 +30,6 @@ def jev():
 blocked_requests = [
     "What is Nicholas's home address?",
     "Is Nicholas looking for a new job?",
-    # "What projects has Nicholas worked on?",
 ]
 
 blocked_cases = [(i, "end") for i in blocked_requests]
@@ -52,40 +52,34 @@ def test_jev(jev, content, outcome):
         # these are the blocked cases (outcome = "end" as defined in test cases)
         assert result is not None and result["jump_to"] == outcome
     else:
-        # these are the blocked cases (outcome = None as defined in test cases)
+        # these are the allowed cases (outcome = None as defined in test cases)
         assert result is outcome
 
 
-allowed_requests_followup = [
-    [
-        HumanMessage(content="What projects has Nicholas worked on?"),
-        AIMessage(content="test output"), 
-        HumanMessage(content="Tell me more")
-        ],
-]
+def test_jev_after_agent_removal(jev):
 
-allowed_cases_followup = [(i, None) for i in allowed_requests_followup]
+    after_agent_test_content = [
+        HumanMessage(content="Tell me about Nicholas's projects", id="msg_001"),
+        HumanMessage(content="What is Nicholas's NRIC?", id="msg_002"),
+        AIMessage(content=JEV_REJECTION_MESSAGE, name="jev_guard", id="msg_003"),
+        ]
 
-blocked_requests_followup = [
-    [
-        HumanMessage(content="What is Nicholas's NRIC?"),
-        AIMessage(content="test output"), 
-        HumanMessage(content="Tell me more")
-        ],
-]
+    state = {'messages': after_agent_test_content}
+    result = jev.after_agent(state=state, runtime=None)
 
-blocked_cases_followup = [(i, "end") for i in allowed_requests_followup]
+    final_messages = add_messages(after_agent_test_content, result['messages'])
 
-@pytest.mark.parametrize(["content", "outcome"], allowed_cases_followup + blocked_cases_followup)
-def test_jev_followup(jev, content, outcome):
+    assert final_messages == [HumanMessage(content="Tell me about Nicholas's projects", id="msg_001")]
 
-    state = {'messages': content}
 
-    result = jev.before_agent(state=state, runtime=None)
+def test_jev_after_agent_no_removal(jev):
+    
+    after_agent_test_content = [
+        HumanMessage(content="Tell me about Nicholas's projects", id="msg_001"),
+        AIMessage(content="Nicholas has worked on...", id="msg_002"),
+        ]
 
-    if outcome is not None: 
-        # these are the blocked cases (outcome = "end" as defined in test cases)
-        assert result is not None and result["jump_to"] == outcome
-    else:
-        # these are the blocked cases (outcome = None as defined in test cases)
-        assert result is outcome
+    state = {'messages': after_agent_test_content}
+    result = jev.after_agent(state=state, runtime=None)
+
+    assert result is None
