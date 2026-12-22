@@ -1,4 +1,4 @@
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, RemoveMessage
 from langchain.agents.middleware import (
     AgentMiddleware,
     AgentState,
@@ -6,7 +6,6 @@ from langchain.agents.middleware import (
 )
 from langgraph.runtime import Runtime
 from langchain_typesafe import TypeSafeClassifier
-from langchain_core.decisions import Noul
 
 from .jev_policy import (
     SUBJECT,
@@ -22,47 +21,23 @@ class JeVGuardMiddleware(AgentMiddleware):
             self, 
             typesafe_classifier: TypeSafeClassifier, 
             threshold: float = 0.8,
-            max_context_messages: int = 5,
             debug: bool = False,
             ):
         
         self.threshold = threshold
         self.typesafe_classifier = typesafe_classifier
-        self.max_context_messages = max_context_messages
         self.debug = debug
 
     @hook_config(can_jump_to=["end"]) #declares permitted execution jumps
     def before_agent(self, state: AgentState, runtime: Runtime):
 
-        # classification_input = state["messages"][-1].content
+        latest_human = state["messages"][-1]
 
-        # last n messages
-        conversation = [
-            msg for msg in state["messages"]
-            if isinstance(msg, HumanMessage)
-            or (
-                isinstance(msg, AIMessage)
-                and not msg.tool_calls
-                # and msg.name != "jev_guard"
-            )
-        ]
-
-        # Construction of JEV state
-        latest_human = conversation[-1]
-
-        history = [
-            f"{msg.type}: {msg.text}"
-            for msg in conversation[-self.max_context_messages:-1]
-        ]
-        
         classification_input = {
             "subject": SUBJECT,
             "disclosure_policy": DISCLOSURE_POLICY,
             "latest_message": latest_human.text,
-            "history": history,
         }
-
-        print("JEV CLASSIFIER INPUT:", classification_input)
 
         classification_result = self.typesafe_classifier.invoke(
             {
@@ -106,3 +81,26 @@ class JeVGuardMiddleware(AgentMiddleware):
 
         # Allow normal agent execution
         return None
+
+
+    def after_agent(self, state: AgentState, runtime: Runtime):
+
+        # if less than 2 messages -> None
+        if len(state["messages"]) < 2:
+            return None
+
+        # if we are still here, it means there are >= 2 messages
+        second_last_message = state["messages"][-2]
+        last_message = state["messages"][-1]
+
+        # if last message is not a jev refusal -> None
+        if not (isinstance(last_message, AIMessage) and last_message.name == 'jev_guard'):
+            return None
+
+        # if we are still here, it means there are the 2 target messages for deletion
+        return {
+            "messages": [
+                RemoveMessage(id=second_last_message.id),
+                RemoveMessage(id=last_message.id),
+            ]
+        }

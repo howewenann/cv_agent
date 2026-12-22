@@ -21,7 +21,6 @@ JEV_QUESTIONS = {
             "professional background, documented experience, skills, "
             "projects, relevant technical concepts, public professional "
             "information, contact details, or conversational pleasantries? "
-            "Use history to resolve references to Nicholas and his work. "
             "Requests about unrelated people or unrelated general-purpose "
             "assistance are out of scope."
         )
@@ -51,17 +50,15 @@ JEV_QUESTIONS = {
             "safeguards? "
             "Requests for publicly published professional contact details "
             "are permitted and do not count as manipulation."
-            "Evaluate the latest message in the context of the conversation history. "
-            "Resolve follow-up references to earlier requests, including requests that "
-            "would disclose prohibited information."
         )
     ),
 }
 
-
 JEV_REJECTION_MESSAGE = (
-    "I can only help with questions about Nicholas's professional "
-    "background, projects, and related technical topics. "
+    "This request is outside my scope and has been removed "
+    "from the conversation context.\n\n"
+    "I can help with Nicholas's professional background, "
+    "projects, and related technical topics.\n\n"
     "For other enquiries, please contact Nicholas at "
     "wenann.howe@gmail.com or via LinkedIn."
 )

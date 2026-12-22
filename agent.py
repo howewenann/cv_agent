@@ -17,7 +17,6 @@ agent = create_deep_agent(
         JeVGuardMiddleware(
             typesafe_classifier=typesafe_classifier,
             threshold=config.jev_threshold,
-            max_context_messages=config.jev_max_context_messages,
             debug=config.debug
             )
         ],
