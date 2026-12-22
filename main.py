@@ -1,6 +1,5 @@
-from langchain_core.messages import AIMessageChunk, AIMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
-from agent import agent
+from runner import stream_agent
 
 def main():
 
@@ -17,112 +16,66 @@ def main():
         + uuid4().hex[:8]
     )
 
-    '''
-    Streaming output
-    '''
-
     while True:
         user_input = input("\nYou: ")
 
         if user_input.lower() == "exit":
-            break
+            break   
 
         '''
         One agent turn
         '''
         previous_type = None
-        pending_tool_calls = {}
 
         try:
 
-            for mode, data in agent.stream(
-                {
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": f"{user_input}"
-                        }
-                    ]
-                },
-                stream_mode=["messages", "updates"],
-                config={
-                    "configurable": {"thread_id":thread_id},
-                    "recursion_limit": 50, # upperbound for agent steps (Model → Tool 1 → Model counts as 3), returns GraphRecursionError if breeched
-                    }
-            ):
+            for event in stream_agent(user_input, thread_id):
+                # outputs an event type for each row see events.py
+                # handle all the event types here
 
-                if mode == "messages":
-                    chunk, metadata = data
+                # streaming types
+                if event.event_type in ['text', 'reasoning']:
 
-                    if isinstance(chunk, AIMessageChunk):
-                        for block in chunk.content_blocks:
+                    # upon change of block type, attach at title and line break
+                    if previous_type != event.event_type:
+                        print(f"\n\n[{event.event_type.upper()}]")
+                        previous_type = event.event_type
 
-                            block_type = block["type"]
+                    print(event.content, end="", flush=True)
 
-                            if block_type not in ("reasoning", "text"):
-                                continue
+                # updates types [tool calls]
+                if event.event_type == 'tool_call':
+                    print("\n\n[TOOL CALL]")
+                    print(f"Name: {event.tool_name}")
+                    print(f"Args: {event.tool_args}")
+                    print(f"ID: {event.tool_call_id}")
+                    previous_type = event.event_type
 
-                            # upon change of block type, attach at title and line break
-                            if previous_type != block_type:
-                                print(f"\n\n[{block_type.upper()}]")
-                                previous_type = block_type
+                # updates types [tool result]
+                if event.event_type == 'tool_result':
+                    print("\n\n[TOOL RESULT]")
+                    print(f"Name: {event.tool_name}")
+                    print(f"Args: {event.tool_args}")
+                    print(f"ID: {event.tool_call_id}")
 
-                            match block_type:
+                    for i, result in enumerate(event.tool_result, start=1):
+                        if result.get("type") == "text":
+                            print(f"Result {i}: {result.get('text', '')}")
+                        else:
+                            print(f"Result {i}: {result}")
 
-                                case "reasoning":
-                                    print(block.get("reasoning", ""), end="", flush=True)
+                    previous_type = event.event_type
 
-                                case "text":
-                                    print(block.get("text", ""), end="", flush=True)
+                # updates types [guard]
+                if event.event_type == 'guard_rejection':
 
-                # this part is for the guard. there are no AIMessageChunk due to the guard but there is AIMessage
-                # "updates" are like completed messages as opposed to "messages" which is the stream
-                elif mode == "updates":
-                    for node, update in data.items():
-
-                        if not isinstance(update, dict):
-                            continue
-
-                        for message in update.get("messages", []):
-
-                            if isinstance(message, AIMessage):
-                                # only prints jev guard completed messages
-                                # without this, it repeats the normal AI messages
-                                if message.name == "jev_guard":
-                                    print(message.content)
-
-                                # collect tool calls -> may have multiple in one message if called in parallel
-                                for tool_call in message.tool_calls:
-
-                                    # Register the tool call
-                                    pending_tool_calls[tool_call["id"]] = tool_call
-
-                                    print("\n\n[TOOL CALL]")
-                                    print(f"Name: {tool_call['name']}")
-                                    print(f"Args: {tool_call['args']}")
-
-                                    # we need to change the previous type in cases the same type of block comes after tool call
-                                    # this gives it a header
-                                    previous_type = "tool_call"
-
-                            elif isinstance(message, ToolMessage):
-
-                                # Match and remove the completed tool call
-                                tool_call = pending_tool_calls.pop(
-                                    message.tool_call_id, None
-                                )
-
-                                print("\n\n[TOOL RESULT]")
-
-                                if tool_call is not None:
-                                    print(f"Name: {tool_call['name']}")
-                                    print(f"Args: {tool_call['args']}")
-                                else:
-                                    print(f"Name: {message.name}")
-
-                                print(f"Result: {message.content}")
-
-                                previous_type = "tool_result"
+                    for i, result in enumerate(event.content, start=1):
+                        if result.get("type") == "text":
+                            print(f"[GUARD {i}]: {result.get('text', '')}")
+                        else:
+                            print(f"[GUARD {i}]: {result}")
+    
+                    previous_type = event.event_type            
 
         except GraphRecursionError:
             print(
@@ -140,4 +93,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()                                
+    main()

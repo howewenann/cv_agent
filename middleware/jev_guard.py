@@ -8,8 +8,10 @@ from langgraph.runtime import Runtime
 from langchain_typesafe import TypeSafeClassifier
 from langchain_core.decisions import Noul
 
-from prompts import (
-    JEV_GUARD_POLICY,
+from .jev_policy import (
+    SUBJECT,
+    DISCLOSURE_POLICY,
+    JEV_QUESTIONS, 
     JEV_REJECTION_MESSAGE
     )
 
@@ -20,11 +22,14 @@ class JeVGuardMiddleware(AgentMiddleware):
             self, 
             typesafe_classifier: TypeSafeClassifier, 
             threshold: float = 0.8,
-            max_context_messages = 5,
+            max_context_messages: int = 5,
+            debug: bool = False,
             ):
+        
         self.threshold = threshold
         self.typesafe_classifier = typesafe_classifier
         self.max_context_messages = max_context_messages
+        self.debug = debug
 
     @hook_config(can_jump_to=["end"]) #declares permitted execution jumps
     def before_agent(self, state: AgentState, runtime: Runtime):
@@ -38,19 +43,26 @@ class JeVGuardMiddleware(AgentMiddleware):
             or (
                 isinstance(msg, AIMessage)
                 and not msg.tool_calls
-                and msg.name != "jev_guard"
+                # and msg.name != "jev_guard"
             )
         ]
 
-        last_messages = conversation[-self.max_context_messages:]
+        # Construction of JEV state
+        latest_human = conversation[-1]
 
-        classification_input = "\n".join(
+        history = [
             f"{msg.type}: {msg.text}"
-            for msg in last_messages
-        )
+            for msg in conversation[-self.max_context_messages:-1]
+        ]
+        
+        classification_input = {
+            "subject": SUBJECT,
+            "disclosure_policy": DISCLOSURE_POLICY,
+            "latest_message": latest_human.text,
+            "history": history,
+        }
 
-        # put the question here
-        guard_policy = JEV_GUARD_POLICY
+        print("JEV CLASSIFIER INPUT:", classification_input)
 
         classification_result = self.typesafe_classifier.invoke(
             {
@@ -58,22 +70,39 @@ class JeVGuardMiddleware(AgentMiddleware):
                 "state": classification_input,
                 
                 # questions to be answered about the "state"
-                "questions": {
-                    "is_permitted": Noul(instructions=guard_policy)
-                    }
+                "questions": JEV_QUESTIONS
             }
         )
 
-        # Reject requests below the configured threshold
-        if classification_result.nouls["is_permitted"].noul < self.threshold:
+        # Extract the risk scores for each JeV question
+        scores = {
+            name: result.noul
+            for name, result in classification_result.nouls.items()
+        }
+
+        # Highest score determines whether the request is blocked
+        risk = max(scores.values())
+
+        # Optional diagnostics for development
+        if self.debug:
+            print(f"[JeV] {latest_human.text!r}")
+            print(f"[JeV] Scores: { {k: round(v, 3) for k, v in scores.items()} }")
+            print(
+                f"[JeV] Max risk: {risk:.3f} | "
+                f"{'BLOCK' if risk >= self.threshold else 'ALLOW'}"
+            )
+
+        # Block requests that meet or exceed the threshold
+        if risk >= self.threshold:
             return {
-                # adds a message to the agent state.
                 "messages": [
-                    AIMessage(content=JEV_REJECTION_MESSAGE, name='jev_guard')
+                    AIMessage(
+                        content=JEV_REJECTION_MESSAGE,
+                        name="jev_guard",
+                    )
                 ],
-                # terminates the agent execution early
-                "jump_to": "end" 
+                "jump_to": "end",
             }
 
-        # allows normal execution to continue
+        # Allow normal agent execution
         return None

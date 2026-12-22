@@ -7,6 +7,8 @@ from middleware.jev_guard import JeVGuardMiddleware
 from tools import multiply
 from prompts import CV_AGENT_SYSTEM_PROMPT
 
+from config import config
+
 agent = create_deep_agent(
     model=llm,
     tools=[multiply],
@@ -14,17 +16,19 @@ agent = create_deep_agent(
     middleware=[
         JeVGuardMiddleware(
             typesafe_classifier=typesafe_classifier,
-            threshold=0.5,
-            max_context_messages=5
+            threshold=config.jev_threshold,
+            max_context_messages=config.jev_max_context_messages,
+            debug=config.debug
             )
         ],
-    skills=None,
+    skills=["/skills/"],
     memory=None,
     backend=CompositeBackend(
         # this setting only lets the llm see the "./knowledge_base" from the file system and and Ephemeral RAM
         default=StateBackend(),  # Ephemeral RAM for offloads and context compression (fallback for non mapped route)
         routes={
             "/kb/": FilesystemBackend(root_dir="./knowledge_base", virtual_mode=True),
+            "/skills/": FilesystemBackend(root_dir="./skills",virtual_mode=True),            
         },
     ),
     permissions = [
@@ -34,7 +38,10 @@ agent = create_deep_agent(
             paths=[
                 "/large_tool_results/**",   # Ephemeral RAM
                 "/conversation_history/**", # Ephemeral RAM
-                "/kb/**",                   # Filesystem
+                "/kb",
+                "/kb/**",
+                "/skills",
+                "/skills/**",
             ],
             mode="allow",
         ),
