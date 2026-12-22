@@ -21,17 +21,20 @@ agent = create_deep_agent(
             )
         ],
     skills=["/skills/"],
-    memory=None,
+    memory=["/memories/SOUL.md", "/memories/AGENTS.md"],
     backend=CompositeBackend(
         # this setting only lets the llm see the "./knowledge_base" from the file system and and Ephemeral RAM
         default=StateBackend(),  # Ephemeral RAM for offloads and context compression (fallback for non mapped route)
         routes={
             "/kb/": FilesystemBackend(root_dir="./knowledge_base", virtual_mode=True),
-            "/skills/": FilesystemBackend(root_dir="./skills",virtual_mode=True),            
+            "/skills/": FilesystemBackend(root_dir="./skills",virtual_mode=True),
+            "/memories/": FilesystemBackend(root_dir="./memories",virtual_mode=True),
         },
     ),
     permissions = [
         # 1. Allow reading ONLY offloads, compressed history, and the knowledge base
+        # No need to add memories here because MemoryMiddleware accesses the backend directly, 
+        # while FilesystemPermission controls the agent's filesystem tools
         FilesystemPermission(
             operations=["read"],
             paths=[
