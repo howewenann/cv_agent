@@ -5,6 +5,7 @@ from agent import agent
 from events import (
     TextEvent,
     ReasoningEvent,
+    ToolCallStartEvent,
     ToolCallEvent,
     ToolResultEvent,
     GuardRejectionEvent,
@@ -35,7 +36,7 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
     # Required for cancellation propagation when an SSE client disconnects.
     # See docs/cancellation.md before modifying this behaviour.
     async with aclosing(agent_stream) as stream:
-        
+
         async for event in stream:
 
             # get items from event
@@ -63,6 +64,10 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
 
                             case "text":
                                 yield TextEvent(content=block.get("text", ""))
+
+                            case "tool_call_chunk":
+                                if block.get('name'):
+                                    yield ToolCallStartEvent(tool_name=block.get("name", ""))
 
             # this part is for the guard. there are no AIMessageChunk due to the guard but there is AIMessage
             # "updates" are like completed messages as opposed to "messages" which is the stream

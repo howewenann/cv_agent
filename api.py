@@ -40,9 +40,19 @@ async def health():
 async def stream_gen(message, session_id):
     """Convert agent events into SSE messages for the frontend."""
 
+    # To detect change in type
+    previous_type = None
+        
     try:
         async with aclosing(stream_agent(message, session_id)) as stream:
             async for event in stream:
+
+                # these are status SSE -> for the frontend to trigger status animations
+                if event.event_type in ['text', 'reasoning', 'tool_call_start']:
+                    if previous_type != event.event_type:
+                        yield f'data: {json.dumps({'type': 'status', 'text': event.event_type})}\n\n'
+                    previous_type = event.event_type
+
                 if event.event_type == 'text':
                     yield f'data: {json.dumps({'type': 'text', 'text': event.content})}\n\n'
 

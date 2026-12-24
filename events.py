@@ -14,6 +14,11 @@ class ReasoningEvent(BaseModel):
     event_type: Literal["reasoning"] = "reasoning"
     content: str
 
+class ToolCallStartEvent(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    event_type: Literal["tool_call_start"] = "tool_call_start"
+    tool_name: str
+
 class ToolCallEvent(BaseModel):
     model_config = ConfigDict(frozen=True)
     event_type: Literal["tool_call"] = "tool_call"
