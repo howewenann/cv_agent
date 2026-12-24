@@ -1,8 +1,15 @@
 from langchain_typesafe import TypeSafeClassifier
 from langchain_anyllm import ChatAnyLLM
+from cloudflare_typesafe import CloudflareTypeSafeClassifier
 from config import config
 
-typesafe_classifier = TypeSafeClassifier(
+classifier_type = (
+    CloudflareTypeSafeClassifier
+    if config.jev_provider == "cloudflare"
+    else TypeSafeClassifier
+)
+
+typesafe_classifier = classifier_type(
     model=config.jev_model,
     base_url=config.jev_base_url,
     api_key=config.jev_api_key,

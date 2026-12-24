@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Config(BaseSettings):
@@ -20,11 +21,11 @@ class Config(BaseSettings):
     )
 
     # JeV classifier
+    jev_provider: Literal["lmstudio", "cloudflare"] = "lmstudio"
     jev_model: str
     jev_base_url: str
     jev_api_key: str
     jev_threshold: float = 0.5
-    jev_max_context_messages: int = 5
 
     # Main LLM
     llm_provider: str
