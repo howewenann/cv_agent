@@ -1,3 +1,6 @@
+import logging
+from time import perf_counter
+
 from typing import AsyncIterator
 from contextlib import aclosing
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
@@ -12,6 +15,13 @@ from events import (
     AgentEvent
 )
 
+logger = logging.getLogger(__name__)
+
+def truncate(value, limit=500):
+    # Convert structured tool data into readable text.
+    text = str(value).replace("\n", "\\n")
+    return text if len(text) <= limit else text[:limit] + "... [truncated]"
+
 async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEvent]:
 
     config = {
@@ -23,7 +33,22 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
     One agent turn
     '''
 
-    pending_tool_calls = {} 
+    pending_tool_calls = {}
+
+    start = perf_counter()
+    last_activity = None
+    first_text = True
+
+    def log_step(message: str):
+        logger.warning("[MIRI] %6.2fs | %s", perf_counter() - start, message)
+
+    def log_activity(activity: str):
+        nonlocal last_activity
+        if activity != last_activity:
+            log_step(activity)
+            last_activity = activity
+
+    log_step("Agent started")
 
     agent_stream = agent.astream(
         {"messages": [{"role": "user", "content": user_input}]},
@@ -60,9 +85,15 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
                         match block_type:
 
                             case "reasoning":
+                                log_activity("Reasoning")
                                 yield ReasoningEvent(content=block.get("reasoning", ""))
 
                             case "text":
+                                if first_text:
+                                    log_step("First response token")
+                                    first_text = False
+
+                                log_activity("Composing response")
                                 yield TextEvent(content=block.get("text", ""))
 
                             case "tool_call_chunk":
@@ -89,6 +120,11 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
                             # collect tool calls -> may have multiple in one message if called in parallel
                             for tool_call in message.tool_calls:
 
+                                log_step(f"Tool call: {tool_call['name']}")
+                                log_step(f"  Args: {truncate(tool_call['args'])}")
+
+                                pending_tool_calls[tool_call["id"]] = tool_call
+
                                 # Register the tool call
                                 pending_tool_calls[tool_call["id"]] = tool_call
 
@@ -99,6 +135,8 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
                                 )
 
                         elif isinstance(message, ToolMessage):
+                            log_step(f"Tool result: {message.name}")
+                            log_step(f"  Output: {truncate(message.content_blocks)}")
 
                             # Match and remove the completed tool call
                             tool_call = pending_tool_calls.pop(
@@ -122,3 +160,5 @@ async def stream_agent(user_input: str, thread_id: str) -> AsyncIterator[AgentEv
                                     tool_call_id=message.tool_call_id,
                                     tool_result=message.content_blocks                                
                                     )
+
+    log_step("Agent completed")
