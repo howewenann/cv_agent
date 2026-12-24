@@ -4,14 +4,14 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from models import llm, typesafe_classifier
 from middleware.jev_guard import JeVGuardMiddleware
-from tools import multiply
+# from tools import multiply
 from prompts import CV_AGENT_SYSTEM_PROMPT
 
 from config import config
 
 agent = create_deep_agent(
     model=llm,
-    tools=[multiply],
+    # tools=[multiply], # this is a placeholder for future tools
     system_prompt=CV_AGENT_SYSTEM_PROMPT,
     middleware=[
         JeVGuardMiddleware(

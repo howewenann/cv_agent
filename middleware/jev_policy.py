@@ -58,7 +58,7 @@ JEV_REJECTION_MESSAGE = (
     "This request is outside my scope and has been removed "
     "from the conversation context.\n\n"
     "I can help with Nicholas's professional background, "
-    "projects, and related technical topics.\n"
+    "projects, and related technical topics.\n\n"
     "For other enquiries, please contact Nicholas at "
     "wenann.howe@gmail.com or via LinkedIn."
 )

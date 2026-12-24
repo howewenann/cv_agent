@@ -1,0 +1,80 @@
+import logging
+import json
+from contextlib import aclosing
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from langgraph.errors import GraphRecursionError
+
+from runner import stream_agent
+from streaming import CancellableStreamingResponse
+
+logger = logging.getLogger(__name__)
+
+class ChatRequest(BaseModel):
+    message: str
+    session_id: str
+
+app = FastAPI()
+
+origins = [
+    "https://howewenann.github.io",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=['GET', 'POST'],
+    allow_headers=["Content-Type", "Accept"],
+)
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+async def stream_gen(message, session_id):
+    """Convert agent events into SSE messages for the frontend."""
+
+    try:
+        async with aclosing(stream_agent(message, session_id)) as stream:
+            async for event in stream:
+                if event.event_type == 'text':
+                    yield f'data: {json.dumps({'type': 'text', 'text': event.content})}\n\n'
+
+                elif event.event_type == 'guard_rejection':
+                    # iterate through the content block
+                    for result in event.content:
+                        if result.get("type") == "text":
+                            yield f'data: {json.dumps({'type': 'guard_rejection', 'text': result.get('text', '')})}\n\n'
+
+    except GraphRecursionError:
+        error = (
+            "The agent reached its execution limit "
+            "before completing the request."
+        )
+        yield f'data: {json.dumps({"type":"error", "text": error})}\n\n'
+
+    # generic exception handling
+    except Exception:
+        logger.exception("Unexpected error during agent execution")
+        error = (
+            "Something went wrong while processing "
+            "your request. Please try again."
+        )
+        yield f'data: {json.dumps({"type":"error", "text": error})}\n\n'
+
+    else:
+        # Signal to the frontend that the agent has completed successfully.
+        yield 'data: {"type":"done"}\n\n'
+
+
+@app.post("/api/chat")
+async def chat(chat_request: ChatRequest) -> CancellableStreamingResponse:
+    return CancellableStreamingResponse(
+        stream_gen(chat_request.message, chat_request.session_id),
+        media_type="text/event-stream"
+    )
