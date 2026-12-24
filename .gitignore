@@ -1,4 +1,5 @@
-.env
+.env*
 .vscode/
 __pycache__/
 knowledge_base/
+*.egg-info/

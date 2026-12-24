@@ -1,2 +1,39 @@
+
+[project]
+name = "miri-backend"
+version = "0.1.0"
+description = "MIRI - Minimal Interactive Resume Interpreter"
+requires-python = ">=3.12"
+dependencies = [
+    "deepagents==0.7.53",
+    "python-dotenv==1.2.4",
+    "langchain-anyllm==0.0.1a2",
+    "langchain-typesafe==0.1.0",
+    "pydantic-settings==2.16.4",
+    "fastapi[standard]==0.168.4",
+    "anyio==4.16.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = [
+    "api",
+    "agent",
+    "runner",
+    "streaming",
+    "events",
+    "errors",
+    "config",
+    "cloudflare_typesafe",
+]
+
 [tool.vercel]
 entrypoint = "api:app"
