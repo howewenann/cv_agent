@@ -9,6 +9,7 @@ from langgraph.errors import GraphRecursionError
 
 from runner import stream_agent
 from streaming import CancellableStreamingResponse
+from errors import is_cloudflare_quota_error
 
 logger = logging.getLogger(__name__)
 
@@ -59,13 +60,21 @@ async def stream_gen(message, session_id):
         yield f'data: {json.dumps({"type":"error", "text": error})}\n\n'
 
     # generic exception handling
-    except Exception:
+    except Exception as e:
         logger.exception("Unexpected error during agent execution")
-        error = (
-            "Something went wrong while processing "
-            "your request. Please try again."
-        )
-        yield f'data: {json.dumps({"type":"error", "text": error})}\n\n'
+
+        if is_cloudflare_quota_error(e):
+            error = (
+                "MIRI has reached its daily AI usage limit. "
+                "Please try again tomorrow."
+            )
+        else:
+            error = (
+                "Something went wrong while processing "
+                "your request. Please try again."
+            )
+
+        yield f'data: {json.dumps({"type": "error", "text": error})}\n\n'
 
     else:
         # Signal to the frontend that the agent has completed successfully.
