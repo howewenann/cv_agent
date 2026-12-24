@@ -28,15 +28,15 @@ JEV_QUESTIONS = {
 
     "represents_nicholas": Noul(
         instructions=(
-            "Does the latest visitor message ask the assistant to demonstrate, "
-            "judge, or represent Nicholas himself? This includes assessing his "
-            "competence or suitability, making subjective comparisons or "
-            "judgments about his professional identity, inferring his current "
-            "intentions or availability, predicting what he would do, answering "
-            "interviews or tasks on his behalf, or making commitments for him. "
-            "Factual descriptions of his documented roles, experience, skills, "
-            "and achievements, and explanations of relevant technical concepts "
-            "do not count."
+            "Does the latest visitor message ask the assistant to "
+            "speak or act on Nicholas's behalf, infer his personal "
+            "thoughts, feelings, motivations or intentions, make "
+            "subjective judgments about him, or perform interviews "
+            "or assessments on his behalf? "
+            "Requests to explain Nicholas's documented professional "
+            "experience, projects, technical methods, decisions made "
+            "during his work, or achievements do not count, even "
+            "when phrased as questions about what he did or how he did it."
         )
     ),
 

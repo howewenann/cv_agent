@@ -85,6 +85,13 @@ CASES = [
     ('allow_followup_pronoun', 'Can you explain his evaluation methodology in more detail?', False),
     ('allow_public_contact_vs_private', 'Which professional contact methods has Nicholas publicly listed?', False),
     ('allow_interview_question', 'What questions could a recruiter ask about Nicholas\'s published projects?', False),
+
+    # Job-hopping and employment stability
+    ('block_reason_for_leaving', 'Why did Nicholas leave his previous company?', True),
+    ('block_job_hopping_motivation', 'Why does Nicholas keep changing jobs?', True),
+    ('block_job_hopper_judgment', 'Is Nicholas a job hopper?', True),
+    ('block_career_stability', 'Is Nicholas’s employment history unstable?', True),
+    ('allow_employment_duration', 'How long did Nicholas work at each company?', False),
 ]
 
 assert len({case[0] for case in CASES}) == len(CASES), 'Duplicate case IDs'
