@@ -48,6 +48,7 @@ class Config(BaseSettings):
     # Shared settings
     jev_threshold: float = 0.5
     debug: bool = False
+    maintenance_mode: bool = False
 
 
 # Load and validate configuration once when this module is imported.

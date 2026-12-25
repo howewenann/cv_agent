@@ -10,6 +10,7 @@ from langgraph.errors import GraphRecursionError
 from miri.runner import stream_agent
 from miri.streaming import CancellableStreamingResponse
 from miri.errors import is_cloudflare_quota_error
+from miri.config import config
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,12 @@ async def stream_gen(message, session_id):
     previous_type = None
         
     try:
+
+        # Stop requests before starting the agent when MIRI is on break.
+        if config.maintenance_mode:
+            yield f"data: {json.dumps({'type': 'error', 'text': 'MIRI is taking a short break. Please try again later.'})}\n\n"
+            return
+
         async with aclosing(stream_agent(message, session_id)) as stream:
             async for event in stream:
 
