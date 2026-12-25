@@ -6,8 +6,12 @@ from .models import llm, typesafe_classifier
 from .middleware.jev_guard import JeVGuardMiddleware
 # from tools import multiply
 from .prompts import CV_AGENT_SYSTEM_PROMPT
+from .blob_loader import get_kb_directory
 
 from .config import config
+
+# get vercel blob
+kb_directory = get_kb_directory()
 
 agent = create_deep_agent(
     model=llm,
@@ -26,7 +30,7 @@ agent = create_deep_agent(
         # this setting only lets the llm see the "./knowledge_base" from the file system and and Ephemeral RAM
         default=StateBackend(),  # Ephemeral RAM for offloads and context compression (fallback for non mapped route)
         routes={
-            "/kb/": FilesystemBackend(root_dir="./knowledge_base", virtual_mode=True),
+            "/kb/": FilesystemBackend(root_dir=kb_directory, virtual_mode=True),
             "/skills/": FilesystemBackend(root_dir="./skills",virtual_mode=True),
             "/memories/": FilesystemBackend(root_dir="./memories",virtual_mode=True),
         },
