@@ -12,6 +12,7 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "fastapi[standard]==0.168.4",
     "anyio==4.16.0",
+    "vercel-blob>=0.5.0",
 ]
 
 [project.optional-dependencies]
