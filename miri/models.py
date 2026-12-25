@@ -1,7 +1,7 @@
 from langchain_typesafe import TypeSafeClassifier
 from langchain_anyllm import ChatAnyLLM
-from cloudflare_typesafe import CloudflareTypeSafeClassifier
-from config import config
+from .cloudflare_typesafe import CloudflareTypeSafeClassifier
+from .config import config
 
 classifier_type = (
     CloudflareTypeSafeClassifier

@@ -4,8 +4,8 @@ from time import perf_counter
 from typing import AsyncIterator
 from contextlib import aclosing
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
-from agent import agent
-from events import (
+from .agent import agent
+from .events import (
     TextEvent,
     ReasoningEvent,
     ToolCallStartEvent,

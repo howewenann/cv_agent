@@ -2,12 +2,12 @@ from deepagents import create_deep_agent, FilesystemPermission
 from deepagents.backends import CompositeBackend, FilesystemBackend, StateBackend
 from langgraph.checkpoint.memory import InMemorySaver
 
-from models import llm, typesafe_classifier
-from middleware.jev_guard import JeVGuardMiddleware
+from .models import llm, typesafe_classifier
+from .middleware.jev_guard import JeVGuardMiddleware
 # from tools import multiply
-from prompts import CV_AGENT_SYSTEM_PROMPT
+from .prompts import CV_AGENT_SYSTEM_PROMPT
 
-from config import config
+from .config import config
 
 agent = create_deep_agent(
     model=llm,

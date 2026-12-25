@@ -24,16 +24,10 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = [
-    "api",
-    "agent",
-    "runner",
-    "streaming",
-    "events",
-    "errors",
-    "config",
-    "cloudflare_typesafe",
-]
+py-modules = ["api", "main"]
+
+[tool.setuptools.packages.find]
+include = ["miri*"]
 
 [tool.vercel]
 entrypoint = "api:app"

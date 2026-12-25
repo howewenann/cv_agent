@@ -7,9 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from langgraph.errors import GraphRecursionError
 
-from runner import stream_agent
-from streaming import CancellableStreamingResponse
-from errors import is_cloudflare_quota_error
+from miri.runner import stream_agent
+from miri.streaming import CancellableStreamingResponse
+from miri.errors import is_cloudflare_quota_error
 
 logger = logging.getLogger(__name__)
 
