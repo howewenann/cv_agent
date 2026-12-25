@@ -1,5 +1,7 @@
+
 from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Config(BaseSettings):
     """
@@ -8,8 +10,8 @@ class Config(BaseSettings):
     Pydantic Settings automatically:
     - Reads values from environment variables and the .env file.
     - Matches environment variable names to class fields (case-insensitive).
-    - Converts values to their declared Python types (str, float, int, bool).
-    - Validates required fields and raises an error if values are missing/invalid.
+    - Converts values to their declared Python types.
+    - Validates required fields.
 
     Environment variables take priority over values in .env.
     """
@@ -17,26 +19,36 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",   # Load local settings from .env
         frozen=True,       # Prevent accidental changes after initialization
-        extra="ignore",    # Ignore .env variables not declared in this class
+        extra="ignore",    # Ignore undeclared .env variables
     )
 
-    # JeV classifier
-    jev_provider: Literal["lmstudio", "cloudflare"] = "lmstudio"
-    jev_model: str
-    jev_base_url: str
-    jev_api_key: str
+    # Environment selection
+    miri_env: Literal["local", "cloudflare"] = "local"
+
+    # Local JeV classifier
+    local_jev_model: str
+    local_jev_base_url: str
+    local_jev_api_key: str
+
+    # Local main LLM
+    local_llm_model: str
+    local_llm_base_url: str
+    local_llm_api_key: str
+
+    # Cloudflare JeV classifier
+    cloudflare_jev_model: str
+    cloudflare_jev_base_url: str
+    cloudflare_jev_api_key: str
+
+    # Cloudflare main LLM
+    cloudflare_llm_model: str
+    cloudflare_llm_base_url: str
+    cloudflare_llm_api_key: str
+
+    # Shared settings
     jev_threshold: float = 0.5
-
-    # Main LLM
-    llm_provider: str
-    llm_model: str
-    llm_base_url: str
-    llm_api_key: str
-
-    # Application
     debug: bool = False
 
 
 # Load and validate configuration once when this module is imported.
-# Fields without defaults must be provided via .env or environment variables.
 config = Config()
